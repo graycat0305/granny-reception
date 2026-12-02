@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
+import { isAdmin } from '@/lib/adminAuth';
 import { markGuestAsAttended } from '@/lib/attendanceStore';
 import guestsData from '@/data/guests.json';
 
 export async function POST(request: Request) {
+  if (!isAdmin(request)) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  }
   try {
     const body = await request.json();
     const { guestId } = body;

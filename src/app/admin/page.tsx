@@ -39,11 +39,12 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
-    // Check local storage for persistent login
-    const savedAuth = localStorage.getItem('admin_auth');
-    if (savedAuth === 'true') {
-      setIsAuthenticated(true);
-    }
+    // The session lives in an httpOnly cookie; a successful guest fetch means we are logged in
+    fetch('/api/admin/guests')
+      .then(res => {
+        if (res.ok) setIsAuthenticated(true);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -52,11 +53,15 @@ export default function AdminPage() {
     }
   }, [isAuthenticated]);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === process.env.NEXT_PUBLIC_ADMIN_USER && password === process.env.NEXT_PUBLIC_ADMIN_PASSWORD) {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    if (res.ok) {
       setIsAuthenticated(true);
-      localStorage.setItem('admin_auth', 'true');
       setLoginError('');
     } else {
       setLoginError('Invalid username or password');
@@ -65,7 +70,7 @@ export default function AdminPage() {
 
   const handleLogout = () => {
     setIsAuthenticated(false);
-    localStorage.removeItem('admin_auth');
+    fetch('/api/admin/login', { method: 'DELETE' });
     setUsername('');
     setPassword('');
   };
